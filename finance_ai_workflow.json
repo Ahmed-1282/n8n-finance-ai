@@ -1,0 +1,165 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c78db035-5fce-4f52-a744-23e468220c30",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://finance.yahoo.com/news/rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "c0bea573-bd62-4b86-8e45-0d51a6395aae",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the input items from the RSS node\nconst items = $input.all();\n\n// Start building our text block\nlet combinedNews = \"Here are the latest financial headlines:\\n\\n\";\n\n// Loop through the first 5 articles and format them\nfor (let i = 0; i < Math.min(5, items.length); i++) {\n    const article = items[i].json;\n    combinedNews += `Headline: ${article.title}\\nLink: ${article.link}\\n\\n`;\n}\n\n// Pass a single, clean text block to the AI\nreturn [{ json: { formatted_news: combinedNews } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "1e785ea5-0274-461e-bf02-e5017fc22d91",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a senior financial analyst. Read the provided news headlines and summarize the 3 most critical market movements or macroeconomic trends. Format your response clearly with emojis, bullet points, and keep it under 150 words.\n\nHere are the headlines:\n{{ $json.formatted_news }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        0
+      ],
+      "id": "7db73003-a95d-4a10-8629-c2af52e52ae6",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4pNu8iHqJPrVBQyc",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "1f77a6fe-7ff7-4093-9321-935a75671978",
+      "name": "Discord",
+      "webhookId": "bb5b89eb-2be4-4b8f-92fb-b9cb2ca1de97",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "ulyEpUmKvZv5yJ08",
+          "name": "Discord Webhook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4bee6501-b701-48d7-a9e2-3cd5f6ce8ed2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "038a92127c79a3f9c727275b12e9ac5aed782a306b219206e2db5bde76720bbc"
+  },
+  "id": "tLTb2YZZS8Q8rewt",
+  "tags": []
+}
